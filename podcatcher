@@ -1965,6 +1965,10 @@ def checkpodcast(podshow):
 		r = None
 	# TODO: should check for itunes:new-feed-url in both original feed URL (indicating need to update) and new feed URL (indicating codrect to permanently update)
 
+	if r is None:
+		warn("Error, got empty response from request of {}".format(podshow.url))
+		return
+
 	if r.resp.status_code == 429:
 		sle = 0
 		st = '''Too May Requests to {}'''.format(podshow.url)
