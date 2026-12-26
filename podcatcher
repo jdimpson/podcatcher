@@ -1250,6 +1250,8 @@ class podcast_show(object):
 		return int(failedattempts)
 	def carp(self):
 		fa = self.failedattempts()
+		if fa == 1:
+			return False
 		if fa <= 10:
 			return True
 		if fa < 100 and (fa % 10) == 0:
@@ -1902,7 +1904,6 @@ def checkpodcast(podshow):
 	uacnt = 0
 	while keeptrying:
 		DEFAULT_HEADERS['User-Agent'] = UA[uacnt]
-		warn(DEFAULT_HEADERS['User-Agent'])
 		try:
 			resp = curl(podshow.url, allow_redirects=True)
 			keeptrying = False
@@ -1917,6 +1918,7 @@ def checkpodcast(podshow):
 				uacnt+=1
 				keeptrying = True
 				if carp or DEBUG: warn("Retrying with next user agent")
+				else: debug("Retrying with next user agent")
 			else:
 				keeptrying = False
 				outcome = handle_requests_error(e,podshow.url,retries=retries,othercontext=podshow)
@@ -1924,8 +1926,10 @@ def checkpodcast(podshow):
 					keeptrying = True
 					retries-=1
 					if carp or DEBUG: warn("Retrying")
+					else: debug("Retrying")
 				elif outcome == "giveup":
 					if carp or DEBUG: warn("Giving up")
+					else: debug("Giving up")
 					return
 				elif outcome == "proceed":
 					#pass
@@ -1954,7 +1958,11 @@ def checkpodcast(podshow):
 		last_url  = h.url
 
 	barrier.wait()
-	r = RssStreamParser(podshow.url,resp=resp,headers=DEFAULT_HEADERS,timeout=RTIMEOUTS,verb=(DEBUG>1),raize=True)	
+	try:
+		r = RssStreamParser(podshow.url,resp=resp,headers=DEFAULT_HEADERS,timeout=RTIMEOUTS,verb=(DEBUG>1),raize=True)	
+	except KeyError as e:
+		warn("got KeyError {} when parsing response from {}".format(e,podshow.url))
+		r = None
 	# TODO: should check for itunes:new-feed-url in both original feed URL (indicating need to update) and new feed URL (indicating codrect to permanently update)
 
 	if r.resp.status_code == 429:
